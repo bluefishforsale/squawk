@@ -167,7 +167,9 @@ anything about you, your Mac or your speech:
 4. A daily check of the speech model's public repository on Hugging Face, to
    see whether newer weights exist.
 
-The two daily checks share one switch in the panel under General.
+The two daily checks share one switch in the panel under General. When a check
+fails, both are tried again after five minutes, then at doubling intervals up
+to six hours, until both get through.
 
 Hugging Face and GitHub see your IP address when those requests are made, as
 any web server does. Once the models are on disk Squawk runs with FluidAudio's
