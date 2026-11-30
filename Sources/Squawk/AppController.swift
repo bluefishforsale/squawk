@@ -24,6 +24,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     private let panel = PanelModel()
     private let popover = NSPopover()
     private var updateTimer: Timer?
+    private var updateRetryTimer: Timer?
+    private var failedUpdateChecks = 0
     private lazy var hotkeys = HotkeyMonitor(binding: Preferences.binding)
     private let recorder = Recorder()
     private let overlay = ListeningOverlay()
@@ -119,27 +121,52 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func checkForUpdate() {
         guard Preferences.checkForUpdates else { return }
+        updateRetryTimer?.invalidate()
         Task { @MainActor in
-            do {
-                panel.update = try await Updater.check()
-                log.notice("update check: \(self.panel.update?.version.description ?? "none", privacy: .public)")
-            } catch {
-                // Offline is normal for this app; try again tomorrow.
-                log.notice("update check failed: \(error.localizedDescription, privacy: .public)")
-            }
+            let appChecked = await checkAppUpdate()
+            let modelChecked = await checkModelUpdate()
             show(status)
+            if appChecked && modelChecked {
+                failedUpdateChecks = 0
+                return
+            }
+            scheduleUpdateRetry()
         }
-        // The speech model is checked on the same schedule but separately,
-        // and unlike the app check it also runs in local builds.
-        Task { @MainActor in
-            if case .installing = panel.modelProgress { return }
-            do {
-                panel.modelUpdate = try await ModelStore.check()
-                log.notice("model check: \(self.panel.modelUpdate?.revision ?? "none", privacy: .public)")
-            } catch {
-                log.notice("model check failed: \(error.localizedDescription, privacy: .public)")
-            }
-            show(status)
+    }
+
+    /// Offline is normal for this app, but waiting for tomorrow's check once
+    /// hid a release for good. Try again soon, backing off.
+    private func scheduleUpdateRetry() {
+        failedUpdateChecks += 1
+        let delay = UpdateRetry.delay(afterFailures: failedUpdateChecks)
+        log.notice("retrying update checks in \(Int(delay), privacy: .public)s")
+        updateRetryTimer = .scheduledTimer(withTimeInterval: delay, repeats: false) { [unowned self] _ in
+            checkForUpdate()
+        }
+    }
+
+    private func checkAppUpdate() async -> Bool {
+        do {
+            panel.update = try await Updater.check()
+            log.notice("update check: \(self.panel.update?.version.description ?? "none", privacy: .public)")
+            return true
+        } catch {
+            log.notice("update check failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    // The speech model is checked on the same schedule but separately, and
+    // unlike the app check it also runs in local builds.
+    private func checkModelUpdate() async -> Bool {
+        if case .installing = panel.modelProgress { return true }
+        do {
+            panel.modelUpdate = try await ModelStore.check()
+            log.notice("model check: \(self.panel.modelUpdate?.revision ?? "none", privacy: .public)")
+            return true
+        } catch {
+            log.notice("model check failed: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 

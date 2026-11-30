@@ -141,6 +141,27 @@ import Testing
         #expect(entry.aliases == ["terek", "Terrick Skeens"])
     }
 
+    @Test func trainingATwoWordNameLearnsAFusedHearing() {
+        // The recognizer runs a two-word name together; until now that could
+        // only be fixed by hand as a text replacement.
+        var entry = NameEntry(text: "Terrac Skiens")
+        entry.learn(heard: "Terrickskeens, Terek Skeens")
+        #expect(entry.soundsLike == "Terrickskeens, Terek Skeens")
+    }
+
+    @Test func trainingATwoWordNameSkipsAOneWordFragment() {
+        // "Tarek" learned for "Terrac Skiens" would turn every lone first name
+        // into the full name.
+        var entry = NameEntry(text: "Terrac Skiens")
+        entry.learn(heard: "Tarek, Skeens. Terrac")
+        #expect(entry.soundsLike == "")
+    }
+
+    @Test func aFusedSoundAlikeRescoresATwoWordName() {
+        let entry = NameEntry(text: "Terrac Skiens", soundsLike: "terrickskeens, Terek Skeens, Terek Skeens Jr")
+        #expect(entry.rescoringAliases == ["terrickskeens", "Terek Skeens"])
+    }
+
     @Test func nameInsideAHostnameIsFixedBySpellingInLowercase() {
         let names = [NameEntry(text: "Terrac", soundsLike: "tarek, teric")]
         #expect(

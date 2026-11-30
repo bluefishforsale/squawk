@@ -69,6 +69,8 @@ public struct TextCleanup: Sendable {
         if formatNumbers {
             text = NumberFormatting.apply(text)
         }
+        text = Self.capitalizing(Self.month, in: text)
+        text = Self.capitalizing(Self.monthNextToDate, in: text)
         for rule in replacements {
             let pattern = #"(?i)(?<![\p{L}\p{N}])"# + NSRegularExpression.escapedPattern(for: rule.spoken)
                 + #"(?![\p{L}\p{N}])"#
@@ -97,6 +99,23 @@ public struct TextCleanup: Sendable {
 
     private static let notInWord = #"(?<![\p{L}\p{N}'’])"#
     private static let wordEnd = #"(?![\p{L}\p{N}'’])"#
+
+    private static let month = try! NSRegularExpression(
+        pattern: #"\b(?:january|february|april|june|july|august|september|october|november|december)\b"#)
+
+    /// "may" and "march" are ordinary words far more often than months, so
+    /// they are capitalized only with a day or year beside them.
+    private static let monthNextToDate = try! NSRegularExpression(
+        pattern: #"\b(?:may|march)(?=\s+(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|third|fourth|fifth|sixth|seventh|eighth|ninth)\b))|(?<=\d\s|\d{2}\s|\d(?:st|nd|rd|th)\s|\d{2}(?:st|nd|rd|th)\s)(?:may|march)\b"#)
+
+    private static func capitalizing(_ word: NSRegularExpression, in text: String) -> String {
+        var out = text
+        for match in word.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+            guard let range = Range(match.range, in: out) else { continue }
+            out.replaceSubrange(range, with: out[range].prefix(1).uppercased() + out[range].dropFirst())
+        }
+        return out
+    }
 
     private static let filler = try! NSRegularExpression(
         pattern: #"(?i)\s*"# + notInWord + #"(?:um+|uh+|erm+|hmm+)"# + wordEnd + #",?\s*"#)

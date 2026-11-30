@@ -26,31 +26,44 @@ public struct NameEntry: Codable, Equatable, Identifiable, Sendable {
             .filter { !$0.isEmpty }
     }
 
-    /// The sound-alikes the rescorer may use. One with a different number of
-    /// words than the name lets a whole stretch of speech be swapped for it:
-    /// "Terrick Skeens" listed under "Terrac" turned "home dot Terek dot com"
-    /// into a bare "Terrac".
+    /// The sound-alikes the rescorer may use. One with more words than the
+    /// name lets a whole stretch of speech be swapped for it: "Terrick Skeens"
+    /// listed under "Terrac" turned "home dot Terek dot com" into a bare
+    /// "Terrac". Fewer is fine, so a fused "terrickskeens" can stand for a
+    /// two-word name.
     public var rescoringAliases: [String] {
-        aliases.filter { Self.wordCount($0) == Self.wordCount(name) }
+        aliases.filter { Self.wordCount($0) <= Self.wordCount(name) }
     }
 
     private static func wordCount(_ text: String) -> Int {
         text.split(whereSeparator: \.isWhitespace).count
     }
 
+    /// A hearing of the name as the recognizer wrote it: the same number of
+    /// words, or fewer words that still carry most of the name's letters, which
+    /// is a fused hearing ("Terrickskeens") rather than a fragment ("Tarek").
+    private func couldBeHearing(_ heard: String) -> Bool {
+        let words = Self.wordCount(heard)
+        let target = Self.wordCount(name)
+        if words == target { return true }
+        guard words < target else { return false }
+        let letters = { (s: String) in s.filter(\.isLetter).count }
+        return letters(heard) * 4 >= letters(name) * 3
+    }
+
     /// Training: the user says the name, and whatever the recognizer wrote
     /// down instead becomes a new sound-alike. People repeat the name while
     /// the microphone is open, which comes back as "Tarek, Tarek, Tarek", so
     /// the transcript is split and each distinct hearing is added once. A
-    /// hearing with more or fewer words than the name is skipped, since saying
-    /// the full name while training a first name is what produced "Terrick
-    /// Skeptic".
+    /// hearing with more words than the name is skipped, since saying the full
+    /// name while training a first name is what produced "Terrick Skeptic",
+    /// and so is a fragment of a longer name.
     public mutating func learn(heard transcript: String) {
         var known = Set(([name] + aliases).map { $0.lowercased() })
         var added: [String] = []
         for piece in transcript.split(whereSeparator: { ",.;!?\n".contains($0) }) {
             let heard = piece.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-            guard !heard.isEmpty, Self.wordCount(heard) == Self.wordCount(name),
+            guard !heard.isEmpty, couldBeHearing(heard),
                 known.insert(heard.lowercased()).inserted
             else { continue }
             added.append(heard)

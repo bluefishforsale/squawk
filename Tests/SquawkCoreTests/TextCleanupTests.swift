@@ -121,4 +121,18 @@ import Testing
                 Replacement(spoken: "terrac", written: "Terrac"),
             ])
     }
+
+    @Test func monthNamesAreCapitalized() {
+        #expect(TextCleanup().apply("we ship in january and review in october.")
+            == "we ship in January and review in October.")
+    }
+
+    @Test func mayAndMarchAreCapitalizedOnlyNextToADate() {
+        #expect(TextCleanup().apply("the demo is may fifth and the audit is 12 march.")
+            == "the demo is May fifth and the audit is 12 March.")
+        #expect(TextCleanup().apply("we may march on regardless.") == "we may march on regardless.")
+        // NOTE: "first" and "second" never count as a date after may, or every
+        // "you may first want to" would grow a month.
+        #expect(TextCleanup().apply("you may first want to check.") == "you may first want to check.")
+    }
 }
