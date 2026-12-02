@@ -4,23 +4,23 @@ import Testing
 
 @Suite struct SpokenHostnameTests {
     @Test func halfJoinedHostnameFromDictationIsFinished() {
-        #expect(SpokenHostname.joining("terrac.com home.terrac dot com.") == "terrac.com home.terrac.com.")
+        #expect(SpokenHostname.joining("example.com docs.example dot com.") == "example.com docs.example.com.")
     }
 
     @Test func fullySpokenHostnameIsJoinedAndLowercased() {
-        #expect(SpokenHostname.joining("Go to Home dot Terrac dot com now") == "Go to home.terrac.com now")
+        #expect(SpokenHostname.joining("Go to Docs dot Example dot com now") == "Go to docs.example.com now")
     }
 
-    @Test func fleetHostnameEndingInHomeIsJoined() {
-        #expect(SpokenHostname.joining("ssh to ocean dot home") == "ssh to ocean.home")
+    @Test func localHostnameEndingInHomeIsJoined() {
+        #expect(SpokenHostname.joining("ssh to printer dot home") == "ssh to printer.home")
     }
 
     @Test func hostnameCapitalizedAtSentenceStartIsLowercased() {
-        #expect(SpokenHostname.joining("Home.teric.com SSH to Ocean.home") == "home.teric.com SSH to ocean.home")
+        #expect(SpokenHostname.joining("Docs.example.com SSH to Printer.home") == "docs.example.com SSH to printer.home")
     }
 
     @Test func missingSpaceBeforeACapitalizedWordIsNotAHostname() {
-        let text = "We swam by the Ocean.Home is far."
+        let text = "We walked by the Lake.Home is far."
         #expect(SpokenHostname.joining(text) == text)
     }
 

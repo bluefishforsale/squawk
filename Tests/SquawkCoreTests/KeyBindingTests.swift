@@ -165,8 +165,8 @@ import Testing
     @Test func nameInsideAHostnameIsFixedBySpellingInLowercase() {
         let names = [NameEntry(text: "Terrac", soundsLike: "tarek, teric")]
         #expect(
-            NameEntry.correctingAddresses(in: "Open home.Teric.com and tarek.dev now", names: names)
-                == "Open home.terrac.com and terrac.dev now")
+            NameEntry.correctingAddresses(in: "Open Teric.example.com and tarek.example.org now", names: names)
+                == "Open terrac.example.com and terrac.example.org now")
     }
 
     @Test func hostnameFixLeavesProseDecimalsAndMissingSpacesAlone() {
@@ -176,7 +176,7 @@ import Testing
     }
 
     @Test func addressesAreRecognizedSoTheRescorerLeavesThemWhole() {
-        #expect(NameEntry.isAddress("home.tarek.com"))
+        #expect(NameEntry.isAddress("tarek.example.com"))
         #expect(NameEntry.isAddress("tarek@example"))
         #expect(NameEntry.isAddress("src/tarek"))
         #expect(!NameEntry.isAddress("Tarek."))

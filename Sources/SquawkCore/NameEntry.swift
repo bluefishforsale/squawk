@@ -28,7 +28,7 @@ public struct NameEntry: Codable, Equatable, Identifiable, Sendable {
 
     /// The sound-alikes the rescorer may use. One with more words than the
     /// name lets a whole stretch of speech be swapped for it: "Terrick Skeens"
-    /// listed under "Terrac" turned "home dot Terek dot com" into a bare
+    /// listed under "Terrac" turned "Terek dot example dot com" into a bare
     /// "Terrac". Fewer is fine, so a fused "terrickskeens" can stand for a
     /// two-word name.
     public var rescoringAliases: [String] {
@@ -75,13 +75,13 @@ public struct NameEntry: Codable, Equatable, Identifiable, Sendable {
 
 extension NameEntry {
     /// A hostname, path or email address in a transcript. The rescorer works
-    /// on whole words and would replace all of "home.tarek.com" with the name.
+    /// on whole words and would replace all of "tarek.example.com" with the name.
     public static func isAddress(_ word: String) -> Bool {
         word.contains("/") || word.contains("@") || word.range(of: hostname, options: .regularExpression) != nil
     }
 
     /// Fixes the name inside a hostname by spelling, lowercased as a hostname
-    /// is written: "home.tarek.com" becomes "home.terrac.com".
+    /// is written: "tarek.example.com" becomes "terrac.example.com".
     public static func correctingAddresses(in text: String, names: [NameEntry]) -> String {
         var spellings: [String: String] = [:]
         for entry in names where !entry.name.isEmpty && wordCount(entry.name) == 1 {
