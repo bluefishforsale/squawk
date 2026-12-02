@@ -375,10 +375,15 @@ final class AppController: NSObject, NSApplicationDelegate {
         show(.working)
         let cleanup = Preferences.cleanup
         let names = Preferences.names
+        let rewriter = Preferences.rewriter
         Task { @MainActor in
             do {
                 let output = try await transcriber.transcribe(samples, names: names)
-                let text = cleanup.apply(output.text)
+                let rewrite = await LinearRewrite.apply(cleanup.apply(output.text), using: rewriter)
+                if let fallback = rewrite.fallback {
+                    log.notice("linear rewrite not used: \(fallback, privacy: .public)")
+                }
+                let text = rewrite.text
                 log.notice("transcribed \(output.text.count, privacy: .public) characters, pasting \(text.count, privacy: .public)")
                 if !text.isEmpty {
                     TextInserter.paste(text, leadingSpace: cleanup.spaceAfterPunctuation && needsLeadingSpace(text))

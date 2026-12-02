@@ -14,6 +14,7 @@ enum Preferences {
     static let spaceAfterPunctuationKey = "spaceAfterPunctuation"
     static let endWithPeriodKey = "endWithPeriod"
     static let formatNumbersKey = "formatNumbers"
+    static let linearRewriteKey = "linearRewrite"
     static let playSoundsKey = "playSounds"
     static let microphoneKey = "microphone"
     static let muteOutputKey = "muteOutput"
@@ -31,6 +32,7 @@ enum Preferences {
             spaceAfterPunctuationKey: true,
             endWithPeriodKey: true,
             formatNumbersKey: true,
+            linearRewriteKey: false,
             playSoundsKey: true,
             microphoneKey: MicrophoneReadiness.onDemand.rawValue,
             unloadMinutesKey: 10,
@@ -61,6 +63,11 @@ enum Preferences {
             endWithPeriod: defaults.bool(forKey: endWithPeriodKey),
             formatNumbers: defaults.bool(forKey: formatNumbersKey),
             replacements: Replacement.parse(defaults.string(forKey: replacementsKey) ?? ""))
+    }
+
+    /// Nil when the switch is off or this Mac cannot run the model.
+    static var rewriter: TranscriptRewriter? {
+        defaults.bool(forKey: linearRewriteKey) ? AppleRewriter.rewriter : nil
     }
 
     static var microphone: MicrophoneReadiness {
@@ -132,6 +139,7 @@ struct PanelView: View {
     @AppStorage(Preferences.spaceAfterPunctuationKey) private var spaceAfterPunctuation = true
     @AppStorage(Preferences.endWithPeriodKey) private var endWithPeriod = true
     @AppStorage(Preferences.formatNumbersKey) private var formatNumbers = true
+    @AppStorage(Preferences.linearRewriteKey) private var linearRewrite = false
     @AppStorage(Preferences.playSoundsKey) private var playSounds = true
     @AppStorage(Preferences.microphoneKey) private var microphone = MicrophoneReadiness.onDemand
     @AppStorage(Preferences.muteOutputKey) private var muteOutput = false
@@ -248,8 +256,18 @@ struct PanelView: View {
                     Divider()
                     Row("Numbers 10 and up as digits") { Switch(isOn: $formatNumbers) }
                         .help("Zero to nine stay words. Phone numbers get hyphens: 541-226-3843.")
+                    Divider()
+                    Row("Straighten circular speech") {
+                        Switch(isOn: $linearRewrite).disabled(rewriteUnavailable != nil)
+                    }
+                    .help("Reorders a dictation that doubled back on itself so it reads in a straight line, using Apple's on-device model. The only setting that rephrases you, and it adds a short wait before the paste.")
+                    if let rewriteUnavailable {
+                        Text(rewriteUnavailable).font(.caption).foregroundStyle(.secondary)
+                    }
         }
     }
+
+    private var rewriteUnavailable: String? { AppleRewriter.unavailableReason }
 
     @ViewBuilder private var namesPane: some View {
         title(.names)

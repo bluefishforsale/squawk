@@ -33,10 +33,15 @@ jobs:
 
   build:
     needs: check
-    # macos-15 is an Apple Silicon runner, the only architecture Squawk ships for.
-    runs-on: macos-15
+    # macos-26 is an Apple Silicon runner, the only architecture Squawk ships
+    # for, and its SDK has FoundationModels, which the linear rewrite needs.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+      # NOTE: without this the rewrite compiles out silently and the switch is
+      # greyed out on every Mac, macOS 26 included.
+      - name: SDK has FoundationModels
+        run: test -d "$(xcrun --show-sdk-path)/System/Library/Frameworks/FoundationModels.framework"
       - run: swift test
       - name: build the unsigned app
         env:

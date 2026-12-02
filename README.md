@@ -23,6 +23,14 @@ filler "like" and turns "she was like," into "she said,". You can add
 is no language model rewriting sentences, only rules that each need a clear
 signal before they fire.
 
+The one exception is a switch, off by default, called "Straighten circular
+speech". With it on, a dictation that doubled back on itself is reordered and
+its repeats merged so it reads in a straight line. That takes a language model,
+so it uses Apple's on-device one: it needs macOS 26 with Apple Intelligence
+turned on, and the transcript still never leaves the Mac. Short dictations are
+left alone, and if the model's reply comes back much shorter or longer than
+what you said, Squawk pastes the rule-cleaned text instead.
+
 Names get their own treatment, because that is where recognition fails most.
 You list a name with the spellings it tends to come out as ("Terrac", sounds
 like "terek, tarik"), or click Train and say it. From then on, when a
