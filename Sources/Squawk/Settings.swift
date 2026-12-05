@@ -2,6 +2,7 @@
 // Anything that would need a second pane does not belong in this app.
 
 import ApplicationServices
+import os
 import ServiceManagement
 import SquawkCore
 import SwiftUI
@@ -235,7 +236,7 @@ struct PanelView: View {
                 }
                 .help("Squawk needs Accessibility to see the dictation key and to paste.")
                 if !model.accessibilityTrusted {
-                    Text("Fix opens System Settings with Squawk in the list: turn it on. If it is already on, select it, remove it with −, and click Fix again. A rebuilt copy of Squawk needs this.")
+                    Text("Fix clears any old Squawk entry and opens System Settings with Squawk in the list: turn it on.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -432,6 +433,21 @@ struct PanelView: View {
     }
 
     private static func fixAccessibility() {
+        // A switch already on can belong to another copy of Squawk with the
+        // same bundle id (a rebuild, or a differently signed build), and then
+        // it never trusts this one. Only an untrusted Squawk gets here, so
+        // dropping its entry loses nothing.
+        if let bundle = Bundle.main.bundleIdentifier {
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            reset.arguments = ["reset", "Accessibility", bundle]
+            do {
+                try reset.run()
+                reset.waitUntilExit()
+            } catch {
+                log.error("tccutil reset failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
         // Asking is what puts Squawk in the Accessibility list; without the
         // entry there is no switch in System Settings to turn on.
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
