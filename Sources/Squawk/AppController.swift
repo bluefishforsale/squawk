@@ -213,6 +213,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         if popover.isShown {
             return popover.performClose(nil)
         }
+        // Accessibility can be revoked at any time, and macOS does not say so.
+        panel.accessibilityTrusted = AXIsProcessTrusted()
         // The panel has text fields and the shortcut recorder, which only get
         // key presses if Squawk is the active app while it is open.
         NSApp.activate(ignoringOtherApps: true)
@@ -242,6 +244,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// The tap cannot be created until Accessibility is granted, and macOS
     /// sends no notification when that happens, so poll.
     private func installHotkeyTap() {
+        panel.accessibilityTrusted = AXIsProcessTrusted()
         guard !hotkeys.start() else {
             log.notice("event tap installed, trusted=\(AXIsProcessTrusted(), privacy: .public)")
             return show(.idle)

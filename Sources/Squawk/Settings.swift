@@ -1,6 +1,7 @@
 // Stored preferences, and the panel under the menu bar icon that edits them.
 // Anything that would need a second pane does not belong in this app.
 
+import ApplicationServices
 import ServiceManagement
 import SquawkCore
 import SwiftUI
@@ -115,6 +116,9 @@ final class PanelModel: ObservableObject {
         case failed(String)
     }
 
+    /// Without it the dictation key is never seen and nothing can be pasted.
+    @Published var accessibilityTrusted = AXIsProcessTrusted()
+
     @Published var modelUpdate: ModelUpdate?
     @Published var modelProgress = ModelProgress.idle
     /// The pinned revision in use, or nil for the first download.
@@ -221,6 +225,21 @@ struct PanelView: View {
     @ViewBuilder private var dictationPane: some View {
         title(.dictation)
         Card {
+                Row("Accessibility") {
+                    if model.accessibilityTrusted {
+                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Label("Not allowed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Button("Fix", action: Self.fixAccessibility).controlSize(.small)
+                    }
+                }
+                .help("Squawk needs Accessibility to see the dictation key and to paste.")
+                if !model.accessibilityTrusted {
+                    Text("Fix opens System Settings with Squawk in the list: turn it on. If it is already on, select it, remove it with −, and click Fix again. A rebuilt copy of Squawk needs this.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Divider()
                 Row("Dictation key") {
                     ShortcutRecorder(binding: $binding, setLearning: setLearning)
                     Switch(isOn: $enabled)
@@ -410,6 +429,16 @@ struct PanelView: View {
         let size = ByteCountFormatter.string(fromByteCount: Int64(update.bytes), countStyle: .file)
         guard let published = update.published else { return "\(size) download" }
         return "Published \(published.formatted(date: .abbreviated, time: .omitted)), \(size) download"
+    }
+
+    private static func fixAccessibility() {
+        // Asking is what puts Squawk in the Accessibility list; without the
+        // entry there is no switch in System Settings to turn on.
+        let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        AXIsProcessTrustedWithOptions(prompt)
+        if let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(pane)
+        }
     }
 
     private func train(_ id: UUID) {
