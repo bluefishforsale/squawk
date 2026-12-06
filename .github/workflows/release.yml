@@ -176,4 +176,6 @@ jobs:
           if [[ "$TAG" == *-signing-test ]]; then
             draft=(--draft)
           fi
-          gh release create "$TAG" dist/* --verify-tag --generate-notes "${draft[@]}"
+          # --notes goes above the generated list of changes.
+          gh release create "$TAG" dist/* --verify-tag --generate-notes "${draft[@]}" \
+            --notes "Needs macOS 14 or later, on Apple Silicon or Intel. Straighten circular speech needs macOS 26 and Apple Intelligence."

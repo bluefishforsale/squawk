@@ -2,10 +2,10 @@
 
 ![Squawk dictation app: free, private, local, customizable, configurable, low memory.](design/banner.png)
 
-Squawk is a free dictation app for Apple Silicon Macs: hold a key, talk, let
-go, and the words are pasted wherever your cursor is. It runs NVIDIA's
-Parakeet speech model on the Neural Engine, entirely on your Mac, and lives in
-the menu bar as a crow.
+Squawk is a free dictation app for the Mac: hold a key, talk, let go, and the
+words are pasted wherever your cursor is. It runs NVIDIA's Parakeet speech
+model entirely on your Mac, on the Neural Engine where there is one, and lives
+in the menu bar as a crow.
 
 It replaces both macOS Dictation and the paid dictation apps. macOS Dictation
 would not let me put it on the key I wanted, and like every other dictation
@@ -17,8 +17,8 @@ the two things I was missing, and stops there: the app itself takes 26 MB of
 memory, and it will stay a dictation app.
 
 - **Free:** no price, no account, no subscription, and the source is open.
-- **Local:** speech is recognized on your Mac's Neural Engine and works with
-  no network once the model is downloaded.
+- **Local:** speech is recognized on your Mac and works with no network once
+  the model is downloaded.
 - **Configurable:** bind dictation to any modifier, combination or F-key, with
   left and right modifiers told apart. Hold to talk, or double-tap to go
   hands-free.
@@ -62,6 +62,13 @@ memory, and it will stay a dictation app.
   [FluidInference](https://huggingface.co/FluidInference). They are downloaded
   on first use, not shipped in this repo or the app.
 
+**Requirements**
+
+- macOS 14 Sonoma or later, on Apple Silicon or (from v0.5.0) Intel. Intel
+  Macs have no Neural Engine, so transcription there runs on the CPU or GPU
+  and is slower.
+- "Straighten circular speech" needs macOS 26 and Apple Intelligence, so it
+  only appears on Macs that can run it.
+
 Download the signed, notarized DMG from
-[Releases](https://github.com/bluefishforsale/squawk/releases). Needs an Apple
-Silicon Mac on macOS 14 or later.
+[Releases](https://github.com/bluefishforsale/squawk/releases).
