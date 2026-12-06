@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: every signing input is present
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -37,7 +37,7 @@ jobs:
     # builds both the Apple Silicon and the Intel half of the universal app.
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # NOTE: without this the rewrite compiles out silently and the switch is
       # greyed out on every Mac, macOS 26 included.
       - name: SDK has FoundationModels
@@ -50,7 +50,7 @@ jobs:
         run: |
           VERSION="${TAG#v}" scripts/bundle.sh
           ditto -c -k --keepParent dist/Squawk.app dist/unsigned.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos-unsigned
           path: dist/unsigned.zip
@@ -61,7 +61,7 @@ jobs:
     runs-on: macos-15
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # NOTE: the keychain is set up from trusted repo scripts *before* the build
       # artifact arrives, and the artifact is unpacked outside the workspace, so a
       # poisoned build can't overwrite a script that later runs beside the key.
@@ -73,7 +73,7 @@ jobs:
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: scripts/macos-signing-setup.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: macos-unsigned
           path: ${{ runner.temp }}/artifact
@@ -145,7 +145,7 @@ jobs:
       - name: remove the signing keychain
         if: always()
         run: scripts/macos-signing-cleanup.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos
           path: ${{ runner.temp }}/signed/*.dmg
@@ -157,8 +157,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: macos
           path: dist

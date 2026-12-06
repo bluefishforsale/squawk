@@ -1,0 +1,58 @@
+# Secret scan over full history, a required check on main. squawk is public,
+# so GitHub's own secret scanning and push protection are on too; this is the
+# workspace-wide baseline on top of them, and the same scan the pre-commit
+# hook runs. It is not push protection: a secret pushed to a branch is on
+# GitHub before this runs, and the fix then is to revoke it at the provider.
+name: gitleaks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The binary, not gitleaks-action: the action is commercially licensed
+      # and its v2 runs on Node 20, which GitHub runners no longer ship.
+      - name: Install gitleaks (pinned, checksum-verified)
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          ./gitleaks version
+
+      # gitleaks reads .gitleaks.toml and .gitleaksignore from the tree it
+      # scans, so a PR could ship its own allowlist next to its own secret.
+      # Neither file may exist; the scan runs on the built-in rules only.
+      - name: Refuse repo-supplied gitleaks config
+        run: |
+          found="$(git ls-files -- '.gitleaks.toml' '.gitleaksignore' '**/.gitleaks.toml' '**/.gitleaksignore')"
+          if [ -n "$found" ]; then
+            echo "::error::gitleaks config in the repo is not allowed: $found"
+            exit 1
+          fi
+
+      # --ignore-gitleaks-allow so an inline allow comment can't wave a
+      # secret through the gate, and an empty ignore path so no
+      # .gitleaksignore is read even if one appears.
+      - name: Scan full history
+        run: |
+          empty="$(mktemp -d)"
+          ./gitleaks git --redact --no-banner --verbose --ignore-gitleaks-allow \
+            --gitleaks-ignore-path "$empty" --exit-code 1 .
