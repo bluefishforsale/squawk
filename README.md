@@ -1,6 +1,6 @@
 # Squawk
 
-![Squawk: private dictation, right on your Mac. Apple Silicon, offline, free.](design/banner.svg)
+![Squawk dictation app: free, private, local, customizable, configurable, low memory.](design/banner.png)
 
 Squawk is a free dictation app for Apple Silicon Macs: hold a key, talk, let
 go, and the words are pasted wherever your cursor is. It runs NVIDIA's
@@ -28,17 +28,14 @@ memory, and it will stay a dictation app.
 - **Private:** audio never leaves memory and nothing is sent anywhere; details
   below.
 
-| Dictation | Cleanup |
-| --- | --- |
-| ![The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.](design/screenshots/dictation.png) | ![The cleanup pane: switches for removing fillers, filler "like", spacing after punctuation, ending with a full stop, numbers as digits, and straightening circular speech.](design/screenshots/cleanup.png) |
-
-| Names | Replacements |
-| --- | --- |
-| ![The names pane: a list of names, each with the spellings it is misheard as and a Train button.](design/screenshots/names.png) | ![The replacements pane: a text box of spoken => written pairs, one per line.](design/screenshots/replacements.png) |
-
-| General | With updates waiting |
-| --- | --- |
-| ![The general pane: when to free model memory, launch at login, the daily update check, and the speech model in use.](design/screenshots/general.png) | ![The panel with two banners above the panes, one offering a newer Squawk and one a newer speech model, each with its own Update button.](design/screenshots/updates.png) |
+<p align="center">
+  <img src="design/screenshots/dictation.png" width="49%" alt="The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.">
+  <img src="design/screenshots/cleanup.png" width="49%" alt="The cleanup pane: switches for removing fillers, filler like, spacing after punctuation, ending with a full stop, numbers as digits, and straightening circular speech.">
+  <img src="design/screenshots/names.png" width="49%" alt="The names pane: a list of names, each with the spellings it is misheard as and a Train button.">
+  <img src="design/screenshots/replacements.png" width="49%" alt="The replacements pane: a text box of spoken => written pairs, one per line.">
+  <img src="design/screenshots/general.png" width="49%" alt="The general pane: when to free model memory, launch at login, the daily update check, and the speech model in use.">
+  <img src="design/screenshots/updates.png" width="49%" alt="The panel with two banners above the panes, one offering a newer Squawk and one a newer speech model, each with its own Update button.">
+</p>
 
 **Privacy and telemetry**
 
