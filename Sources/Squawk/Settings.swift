@@ -1,6 +1,8 @@
 // Stored preferences, and the panel under the menu bar icon that edits them.
 // Anything that would need a second pane does not belong in this app.
 
+import ApplicationServices
+import os
 import ServiceManagement
 import SquawkCore
 import SwiftUI
@@ -115,6 +117,9 @@ final class PanelModel: ObservableObject {
         case failed(String)
     }
 
+    /// Without it the dictation key is never seen and nothing can be pasted.
+    @Published var accessibilityTrusted = AXIsProcessTrusted()
+
     @Published var modelUpdate: ModelUpdate?
     @Published var modelProgress = ModelProgress.idle
     /// The pinned revision in use, or nil for the first download.
@@ -221,6 +226,21 @@ struct PanelView: View {
     @ViewBuilder private var dictationPane: some View {
         title(.dictation)
         Card {
+                Row("Accessibility") {
+                    if model.accessibilityTrusted {
+                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    } else {
+                        Label("Not allowed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Button("Fix", action: Self.fixAccessibility).controlSize(.small)
+                    }
+                }
+                .help("Squawk needs Accessibility to see the dictation key and to paste.")
+                if !model.accessibilityTrusted {
+                    Text("Fix clears any old Squawk entry and asks again: choose Open System Settings, then turn Squawk on.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Divider()
                 Row("Dictation key") {
                     ShortcutRecorder(binding: $binding, setLearning: setLearning)
                     Switch(isOn: $enabled)
@@ -410,6 +430,30 @@ struct PanelView: View {
         let size = ByteCountFormatter.string(fromByteCount: Int64(update.bytes), countStyle: .file)
         guard let published = update.published else { return "\(size) download" }
         return "Published \(published.formatted(date: .abbreviated, time: .omitted)), \(size) download"
+    }
+
+    private static func fixAccessibility() {
+        // A switch already on can belong to another copy of Squawk with the
+        // same bundle id (a rebuild, or a differently signed build), and then
+        // it never trusts this one. Only an untrusted Squawk gets here, so
+        // dropping its entry loses nothing.
+        if let bundle = Bundle.main.bundleIdentifier {
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            reset.arguments = ["reset", "Accessibility", bundle]
+            do {
+                try reset.run()
+                reset.waitUntilExit()
+            } catch {
+                log.error("tccutil reset failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        // Asking is what puts Squawk in the Accessibility list; without the
+        // entry there is no switch in System Settings to turn on. With the
+        // entry just cleared macOS always shows its dialog, and the dialog's
+        // own button opens the right page of System Settings.
+        let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        AXIsProcessTrustedWithOptions(prompt)
     }
 
     private func train(_ id: UUID) {

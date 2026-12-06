@@ -49,7 +49,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         statusItem.button?.action = #selector(togglePanel)
         statusItem.button?.imagePosition = .imageLeading
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(
+        let host = NSHostingController(
             rootView: PanelView(
                 model: panel,
                 setLearning: { [unowned self] learning in
@@ -59,6 +59,11 @@ final class AppController: NSObject, NSApplicationDelegate {
                 hear: { [unowned self] in await hear() },
                 installUpdate: { [unowned self] in installUpdate() },
                 installModel: { [unowned self] in installModel() }))
+        // Without this the popover is not told when the panel grows while
+        // open (a warning wrapping to two lines, the Accessibility hint), and
+        // the window grows up from its bottom edge, under the menu bar.
+        host.sizingOptions = .preferredContentSize
+        popover.contentViewController = host
 
         hotkeys.onEdge = { [unowned self] edge in
             if edge != .chord {
@@ -213,6 +218,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         if popover.isShown {
             return popover.performClose(nil)
         }
+        // Accessibility can be revoked at any time, and macOS does not say so.
+        panel.accessibilityTrusted = AXIsProcessTrusted()
         // The panel has text fields and the shortcut recorder, which only get
         // key presses if Squawk is the active app while it is open.
         NSApp.activate(ignoringOtherApps: true)
@@ -242,7 +249,11 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// The tap cannot be created until Accessibility is granted, and macOS
     /// sends no notification when that happens, so poll.
     private func installHotkeyTap() {
-        guard !hotkeys.start() else {
+        panel.accessibilityTrusted = AXIsProcessTrusted()
+        // Creating the tap while untrusted makes macOS show its Accessibility
+        // dialog, which on a 2 second poll stacks on top of the one launch or
+        // the Fix button already asked for.
+        guard !(panel.accessibilityTrusted && hotkeys.start()) else {
             log.notice("event tap installed, trusted=\(AXIsProcessTrusted(), privacy: .public)")
             return show(.idle)
         }
