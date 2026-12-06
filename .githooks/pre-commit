@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Scans staged changes for secrets before a commit exists, because the CI
+# check only sees a secret after it has left this machine.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks not installed (brew install gitleaks); refusing to commit unscanned" >&2
+  exit 1
+fi
+
+# Same rule as CI: a repo-supplied config or ignore file could allowlist the
+# very secret it is committed with, so neither may exist.
+found="$(git ls-files --cached --others --exclude-standard -- '.gitleaks.toml' '.gitleaksignore' '**/.gitleaks.toml' '**/.gitleaksignore')"
+if [ -n "$found" ]; then
+  echo "pre-commit: gitleaks config in the repo is not allowed: $found" >&2
+  exit 1
+fi
+
+empty="$(mktemp -d)"
+trap 'rmdir "$empty"' EXIT
+gitleaks git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow \
+  --gitleaks-ignore-path "$empty" --exit-code 1 .
