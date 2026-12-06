@@ -20,6 +20,8 @@ enum PaneRenderer {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         let model = PanelModel()
+        // Show the settled state: a command line run is rarely trusted itself.
+        model.accessibilityTrusted = true
         model.status = "Hold \(Preferences.binding.keycaps.joined(separator: " + ")) to dictate"
         for pane in Pane.allCases {
             write(pane.rawValue, pane: pane, model: model, to: folder)
