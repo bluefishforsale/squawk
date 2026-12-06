@@ -28,14 +28,20 @@ memory, and it will stay a dictation app.
 - **Private:** audio never leaves memory and nothing is sent anywhere; details
   below.
 
-<p align="center">
-  <img src="design/screenshots/dictation.png" width="49%" alt="The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.">
-  <img src="design/screenshots/cleanup.png" width="49%" alt="The cleanup pane: switches for removing fillers, filler like, spacing after punctuation, ending with a full stop, numbers as digits, and straightening circular speech.">
-  <img src="design/screenshots/names.png" width="49%" alt="The names pane: a list of names, each with the spellings it is misheard as and a Train button.">
-  <img src="design/screenshots/replacements.png" width="49%" alt="The replacements pane: a text box of spoken => written pairs, one per line.">
-  <img src="design/screenshots/general.png" width="49%" alt="The general pane: when to free model memory, launch at login, the daily update check, and the speech model in use.">
-  <img src="design/screenshots/updates.png" width="49%" alt="The panel with two banners above the panes, one offering a newer Squawk and one a newer speech model, each with its own Update button.">
-</p>
+<table>
+  <tr>
+    <td valign="top" width="50%"><img src="design/screenshots/dictation.png" width="100%" alt="The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating."></td>
+    <td valign="top" width="50%"><img src="design/screenshots/cleanup.png" width="100%" alt="The cleanup pane: switches for removing fillers, filler like, spacing after punctuation, ending with a full stop, numbers as digits, and straightening circular speech."></td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%"><img src="design/screenshots/names.png" width="100%" alt="The names pane: a list of names, each with the spellings it is misheard as and a Train button."></td>
+    <td valign="top" width="50%"><img src="design/screenshots/replacements.png" width="100%" alt="The replacements pane: a text box of spoken => written pairs, one per line."></td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%"><img src="design/screenshots/general.png" width="100%" alt="The general pane: when to free model memory, launch at login, the daily update check, and the speech model in use."></td>
+    <td valign="top" width="50%"><img src="design/screenshots/updates.png" width="100%" alt="The panel with two banners above the panes, one offering a newer Squawk and one a newer speech model, each with its own Update button."></td>
+  </tr>
+</table>
 
 **Privacy and telemetry**
 
