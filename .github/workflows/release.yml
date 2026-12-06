@@ -33,8 +33,8 @@ jobs:
 
   build:
     needs: check
-    # macos-26 is an Apple Silicon runner, the only architecture Squawk ships
-    # for, and its SDK has FoundationModels, which the linear rewrite needs.
+    # macos-26's SDK has FoundationModels, which the linear rewrite needs. It
+    # builds both the Apple Silicon and the Intel half of the universal app.
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
