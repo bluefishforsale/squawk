@@ -236,7 +236,7 @@ struct PanelView: View {
                 }
                 .help("Squawk needs Accessibility to see the dictation key and to paste.")
                 if !model.accessibilityTrusted {
-                    Text("Fix clears any old Squawk entry and opens System Settings with Squawk in the list: turn it on.")
+                    Text("Fix clears any old Squawk entry and asks again: choose Open System Settings, then turn Squawk on.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -449,12 +449,11 @@ struct PanelView: View {
             }
         }
         // Asking is what puts Squawk in the Accessibility list; without the
-        // entry there is no switch in System Settings to turn on.
+        // entry there is no switch in System Settings to turn on. With the
+        // entry just cleared macOS always shows its dialog, and the dialog's
+        // own button opens the right page of System Settings.
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         AXIsProcessTrustedWithOptions(prompt)
-        if let pane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(pane)
-        }
     }
 
     private func train(_ id: UUID) {

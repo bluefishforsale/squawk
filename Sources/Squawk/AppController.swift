@@ -250,7 +250,10 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// sends no notification when that happens, so poll.
     private func installHotkeyTap() {
         panel.accessibilityTrusted = AXIsProcessTrusted()
-        guard !hotkeys.start() else {
+        // Creating the tap while untrusted makes macOS show its Accessibility
+        // dialog, which on a 2 second poll stacks on top of the one launch or
+        // the Fix button already asked for.
+        guard !(panel.accessibilityTrusted && hotkeys.start()) else {
             log.notice("event tap installed, trusted=\(AXIsProcessTrusted(), privacy: .public)")
             return show(.idle)
         }
