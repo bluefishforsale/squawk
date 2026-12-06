@@ -37,13 +37,21 @@ enum AppleRewriter {
 
 #if canImport(FoundationModels)
 @available(macOS 26, *)
-private struct Model: TranscriptRewriter {
+// NOTE: one Model per dictation, made when the key goes down. A reused
+// session carries the earlier dictations in its context and the model starts
+// merging them into this one. Unchecked Sendable because the session is only
+// ever used by that one dictation, once.
+private final class Model: TranscriptRewriter, @unchecked Sendable {
+    private let session = LanguageModelSession(instructions: LinearRewrite.instructions)
+
+    init() {
+        // Loads the model and the instructions while the user is still
+        // talking, instead of after the key is released.
+        session.prewarm()
+    }
+
     func rewrite(_ transcript: String) async throws -> String {
-        // NOTE: a fresh session per dictation. A reused session carries the
-        // earlier dictations in its context and the model starts merging them
-        // into this one.
-        let session = LanguageModelSession(instructions: LinearRewrite.instructions)
-        return try await session.respond(to: transcript, options: GenerationOptions(temperature: 0)).content
+        try await session.respond(to: transcript, options: GenerationOptions(temperature: 0)).content
     }
 }
 #endif

@@ -11,6 +11,15 @@ private struct Rewriter: TranscriptRewriter {
     }
 }
 
+/// A model call that ignores cancellation, as a real one may.
+private struct SlowRewriter: TranscriptRewriter {
+    func rewrite(_ transcript: String) async throws -> String {
+        let until = Date().addingTimeInterval(5)
+        while Date() < until { try? await Task.sleep(for: .milliseconds(20)) }
+        return straight
+    }
+}
+
 private final class Calls: @unchecked Sendable {
     var count = 0
 }
@@ -70,6 +79,14 @@ private let straight =
         let result = await LinearRewrite.apply(circular, using: Rewriter { _ in padded })
         #expect(result.text == circular)
         #expect(result.fallback != nil)
+    }
+
+    @Test func slowModelIsNotWaitedForPastTheTimeLimit() async {
+        let started = ContinuousClock.now
+        let result = await LinearRewrite.apply(circular, using: SlowRewriter(), timeLimit: .milliseconds(50))
+        #expect(result.text == circular)
+        #expect(result.fallback?.hasPrefix("timed out") == true)
+        #expect(ContinuousClock.now - started < .seconds(2))
     }
 
     @Test func fallbackReasonNeverQuotesTheTranscript() async {

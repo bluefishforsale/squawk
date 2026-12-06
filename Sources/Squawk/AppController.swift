@@ -37,6 +37,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var unloadTimer: Timer?
     private var pendingFinish: DispatchWorkItem?
     private var tail = SpeechTail()
+    /// This dictation's rewriter, made at key-down so the model warms up
+    /// while the user talks. Nil with the switch off.
+    private var rewriter: TranscriptRewriter?
     /// The app the last dictation went into, cleared as soon as the user types
     /// or clicks. While it is set, the cursor is still right after that text.
     private var continuingIn: pid_t?
@@ -313,6 +316,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             unloadTimer?.invalidate()
             // Warm the models while the user is still talking.
             Task { try? await transcriber.prepare(names: Preferences.names) }
+            rewriter = Preferences.rewriter
         case .discard:
             muter.restore()
             recorder.cancel()
@@ -386,11 +390,16 @@ final class AppController: NSObject, NSApplicationDelegate {
         show(.working)
         let cleanup = Preferences.cleanup
         let names = Preferences.names
-        let rewriter = Preferences.rewriter
+        let rewriter = self.rewriter ?? Preferences.rewriter
+        self.rewriter = nil
         Task { @MainActor in
             do {
                 let output = try await transcriber.transcribe(samples, names: names)
+                let started = ContinuousClock.now
                 let rewrite = await LinearRewrite.apply(cleanup.apply(output.text), using: rewriter)
+                if rewriter != nil {
+                    log.notice("linear rewrite took \(String(describing: ContinuousClock.now - started), privacy: .public)")
+                }
                 if let fallback = rewrite.fallback {
                     log.notice("linear rewrite not used: \(fallback, privacy: .public)")
                 }
