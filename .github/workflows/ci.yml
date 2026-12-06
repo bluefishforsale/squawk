@@ -35,14 +35,16 @@ jobs:
           if-no-files-found: error
 
   # The app is built on macOS 26 but claims macOS 14 (LSMinimumSystemVersion).
-  # This runs the built app on the older systems so a framework or API that
-  # only exists on 26 shows up here, not on someone's Mac.
+  # This runs the built app on an older system so a framework or API that
+  # only exists on 26 shows up here, not on someone's Mac. GitHub no longer
+  # offers macOS 14 runners ("macos-14-arm64-us-default is not supported"),
+  # so 15 is the oldest it can check.
   launch:
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v4
