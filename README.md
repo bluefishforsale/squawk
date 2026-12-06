@@ -14,6 +14,18 @@ shell carrying a whole browser to draw a settings screen. Squawk keeps the
 transcription and stops there: the app itself takes 26 MB of memory, and it
 will stay a dictation app.
 
+| Dictation | Cleanup |
+| --- | --- |
+| ![The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.](design/screenshots/dictation.png) | ![The cleanup pane: switches for removing fillers, filler "like", spacing after punctuation, ending with a full stop, and straightening circular speech.](design/screenshots/cleanup.png) |
+
+| Names | Replacements |
+| --- | --- |
+| ![The names pane: a list of names, each with the spellings it is misheard as and a Train button.](design/screenshots/names.png) | ![The replacements pane: a text box of spoken => written pairs, one per line.](design/screenshots/replacements.png) |
+
+| General | With updates waiting |
+| --- | --- |
+| ![The general pane: when to free model memory, launch at login, the daily update check, and the speech model in use.](design/screenshots/general.png) | ![The panel with two banners above the panes, one offering a newer Squawk and one a newer speech model, each with its own Update button.](design/screenshots/updates.png) |
+
 **Privacy and telemetry**
 
 - Audio is held in memory, transcribed on the Mac and discarded. It is never
