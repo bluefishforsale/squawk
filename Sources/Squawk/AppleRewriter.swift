@@ -1,7 +1,8 @@
 // Squawk's only language model, used only when the user turns on the linear
 // rewrite. It is Apple's on-device model, so the transcript still never
-// leaves the Mac. On macOS before 26, or without Apple Intelligence, there is
-// no rewriter and the switch is greyed out.
+// leaves the Mac. On macOS before 26, or on a Mac that cannot run Apple
+// Intelligence, the switch is hidden; with Apple Intelligence merely off or
+// still downloading it is greyed out with the reason.
 
 import SquawkCore
 #if canImport(FoundationModels)
@@ -9,6 +10,19 @@ import FoundationModels
 #endif
 
 enum AppleRewriter {
+    /// False when nothing the user can change would make the rewrite work:
+    /// macOS before 26, or a Mac that cannot run Apple Intelligence. The
+    /// panel hides the switch then, instead of showing one that never turns on.
+    static var isPossible: Bool {
+        #if canImport(FoundationModels)
+        guard #available(macOS 26, *) else { return false }
+        if case .unavailable(.deviceNotEligible) = SystemLanguageModel.default.availability { return false }
+        return true
+        #else
+        return false
+        #endif
+    }
+
     /// Why this Mac cannot rewrite, for the panel, or nil when it can.
     static var unavailableReason: String? {
         #if canImport(FoundationModels)
