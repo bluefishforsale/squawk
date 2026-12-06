@@ -16,7 +16,7 @@ will stay a dictation app.
 
 | Dictation | Cleanup |
 | --- | --- |
-| ![The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.](design/screenshots/dictation.png) | ![The cleanup pane: switches for removing fillers, filler "like", spacing after punctuation, ending with a full stop, and straightening circular speech.](design/screenshots/cleanup.png) |
+| ![The dictation pane: Accessibility status, the dictation key with its on/off switch, sounds, how long the microphone stays open, and muting the Mac while dictating.](design/screenshots/dictation.png) | ![The cleanup pane: switches for removing fillers, filler "like", spacing after punctuation, ending with a full stop, numbers as digits, and straightening circular speech.](design/screenshots/cleanup.png) |
 
 | Names | Replacements |
 | --- | --- |
