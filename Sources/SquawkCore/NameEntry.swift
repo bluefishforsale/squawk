@@ -57,8 +57,9 @@ public struct NameEntry: Codable, Equatable, Identifiable, Sendable {
     /// the transcript is split and each distinct hearing is added once. A
     /// hearing with more words than the name is skipped, since saying the full
     /// name while training a first name is what produced "Terrick Skeptic",
-    /// and so is a fragment of a longer name.
-    public mutating func learn(heard transcript: String) {
+    /// and so is a fragment of a longer name. Returns the sound-alikes added.
+    @discardableResult
+    public mutating func learn(heard transcript: String) -> [String] {
         var known = Set(([name] + aliases).map { $0.lowercased() })
         var added: [String] = []
         for piece in transcript.split(whereSeparator: { ",.;!?\n".contains($0) }) {
@@ -68,8 +69,9 @@ public struct NameEntry: Codable, Equatable, Identifiable, Sendable {
             else { continue }
             added.append(heard)
         }
-        guard !added.isEmpty else { return }
+        guard !added.isEmpty else { return [] }
         soundsLike = (aliases + added).joined(separator: ", ")
+        return added
     }
 }
 

@@ -48,13 +48,13 @@ actor Transcriber {
         let models: AsrModels
         if AsrModels.modelsExist(at: active.directory, version: .v3) {
             ModelHub.offlineMode = true
-            models = try await AsrModels.load(from: active.directory, version: .v3)
+            models = try await offlineFirst { try await AsrModels.load(from: active.directory, version: .v3) }
         } else {
             // NOTE: the first-launch download. Once the models are on disk
             // every later launch takes the branch above and stays offline.
             ModelHub.offlineMode = false
+            defer { ModelHub.offlineMode = true }
             models = try await AsrModels.downloadAndLoad(version: .v3)
-            ModelHub.offlineMode = true
         }
         let manager = AsrManager(config: .default)
         try await manager.loadModels(models)
@@ -170,13 +170,9 @@ actor Transcriber {
         }
         if let boosting, boosting.names == names { return boosting.session }
 
-        let onDisk = CtcModels.modelsExist(at: CtcModels.defaultCacheDirectory())
         // NOTE: the second network access: a one-time fetch of the 110M CTC
         // model the first time any name is listed.
-        // A model update in progress owns the offline switch.
-        if !isInstalling { ModelHub.offlineMode = onDisk }
-        defer { if !isInstalling { ModelHub.offlineMode = true } }
-        let models = try await CtcModels.downloadAndLoad()
+        let models = try await offlineFirst { try await CtcModels.downloadAndLoad() }
 
         let terms = names.map { CustomVocabularyTerm(text: $0.name, aliases: $0.rescoringAliases) }
         let session = try await VocabularyBoostingSession(
@@ -184,6 +180,28 @@ actor Transcriber {
             thresholds: Self.dictationThresholds)
         boosting = (names, session)
         return session
+    }
+
+    /// Loads a model without the network, and goes online only when files
+    /// are missing: never fetched, or a first download that was cut short.
+    /// NOTE: FluidAudio's `modelsExist` sees only the bundle folders, so a cut
+    /// download looks complete. Offline it can never be finished, and before
+    /// this the name model stayed broken for good ("download(AudioEncoder
+    /// .mlmodelc/weights/weight.bin) blocked").
+    private func offlineFirst<T>(_ load: () async throws -> T) async throws -> T {
+        do {
+            return try await load()
+        } catch let error as DownloadError {
+            // A model update in progress owns the offline switch, and has it off.
+            guard !isInstalling else { throw error }
+            switch error {
+            case .networkDisabled, .modelMissing: break
+            default: throw error
+            }
+            ModelHub.offlineMode = false
+            defer { ModelHub.offlineMode = true }
+            return try await load()
+        }
     }
 
     /// FluidAudio's defaults are tuned for keyword recall and will swap a term
