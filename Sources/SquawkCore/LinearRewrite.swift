@@ -36,13 +36,23 @@ public enum LinearRewrite {
     /// A reply this much longer has added something: a preamble, an answer,
     /// an explanation.
     static let longestShare = 1.3
+    /// The most the rewrite may add before the paste. The model writes the
+    /// whole reply before returning, so the wait grows with the dictation:
+    /// 2.4 to 3 s for one or two sentences. Past this the cleaned text is
+    /// pasted as it is.
+    public static let timeLimit: Duration = .seconds(3)
 
-    public static func apply(_ transcript: String, using rewriter: TranscriptRewriter?) async -> RewriteResult {
+    public static func apply(
+        _ transcript: String, using rewriter: TranscriptRewriter?, timeLimit: Duration = timeLimit
+    ) async -> RewriteResult {
         let kept = RewriteResult(text: transcript, fallback: nil)
         guard let rewriter, transcript.split(whereSeparator: \.isWhitespace).count >= minimumWords else { return kept }
         let reply: String
         do {
-            reply = try await rewriter.rewrite(transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let answer = try await firstOf({ try await rewriter.rewrite(transcript) }, orAfter: timeLimit) else {
+                return RewriteResult(text: transcript, fallback: "timed out after \(timeLimit)")
+            }
+            reply = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         } catch {
             return RewriteResult(text: transcript, fallback: "model failed: \(type(of: error))")
         }
@@ -52,5 +62,46 @@ public enum LinearRewrite {
             return RewriteResult(text: transcript, fallback: "reply was \(Int(share * 100))% of the original length")
         }
         return RewriteResult(text: reply, fallback: nil)
+    }
+}
+
+/// The result of `work`, or nil once `limit` passes first. The work is
+/// cancelled then but not waited for.
+/// NOTE: a task group would wait for the cancelled model call to return,
+/// and the model may not stop early, which is the very wait this caps.
+func firstOf(
+    _ work: @escaping @Sendable () async throws -> String, orAfter limit: Duration
+) async throws -> String? {
+    let gate = Gate()
+    return try await withCheckedThrowingContinuation { continuation in
+        let task = Task {
+            do {
+                let result = try await work()
+                if gate.pass() { continuation.resume(returning: result) }
+            } catch {
+                if gate.pass() { continuation.resume(throwing: error) }
+            }
+        }
+        Task {
+            try? await Task.sleep(for: limit)
+            if gate.pass() {
+                task.cancel()
+                continuation.resume(returning: nil)
+            }
+        }
+    }
+}
+
+/// Lets exactly one caller through, so the continuation resumes once.
+private final class Gate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var passed = false
+
+    func pass() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !passed else { return false }
+        passed = true
+        return true
     }
 }
