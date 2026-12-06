@@ -1,5 +1,5 @@
 #!/bin/bash
-# Regenerates design/screenshots/*.png, the pane images in the README.
+# Regenerates design/screenshots/*.png, one image per pane of the panel.
 #
 # The debug binary run outside the app bundle has its own preferences domain
 # ("Squawk"), so this fills that with sample data and never touches, or
