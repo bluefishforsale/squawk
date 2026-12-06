@@ -38,13 +38,15 @@ jobs:
   # This runs the built app on an older system so a framework or API that
   # only exists on 26 shows up here, not on someone's Mac. GitHub no longer
   # offers macOS 14 runners ("macos-14-arm64-us-default is not supported"),
-  # so 15 is the oldest it can check.
+  # so 15 is the oldest it can check. macos-15-intel runs the Intel half of
+  # the universal app; GitHub retires Intel runners with the macOS 15 image,
+  # around August 2027, and after that only a real Intel Mac can check it.
   launch:
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15]
+        os: [macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/download-artifact@v4
@@ -54,6 +56,13 @@ jobs:
       - run: say -o probe.wav --data-format=LEI16@16000 "This is a test of the speech model."
       - name: Transcribe a spoken sentence
         run: |
-          text="$("$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk" --transcribe probe.wav)"
+          echo "machine: $(uname -m)"
+          app="$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk"
+          # The first run downloads and compiles the model; the second is
+          # the time a dictation takes on this machine.
+          "$app" --transcribe probe.wav >/dev/null
+          start=$(date +%s)
+          text="$("$app" --transcribe probe.wav)"
           echo "heard: $text"
+          echo "transcribe took $(( $(date +%s) - start )) s on $(uname -m)"
           grep -qi test <<<"$text"
