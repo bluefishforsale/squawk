@@ -9,7 +9,7 @@
 // `--listen <seconds>` records from the microphone and prints the transcript;
 // add `--mute` to silence the output meanwhile, as the app's setting does.
 // `--render-panes <folder>` writes a PNG of each pane of the panel, which is
-// how the README screenshots are made (see scripts/screenshots.sh).
+// how the screenshots in design/screenshots are made (see scripts/screenshots.sh).
 
 import AppKit
 import FluidAudio

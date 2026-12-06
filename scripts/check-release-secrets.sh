@@ -32,7 +32,7 @@ fi
   echo
   printf -- "- \`%s\`\n" "${missing[@]}"
   echo
-  echo "Add them to the \`release\` environment as described in the Releasing section of the README. Nothing was built or published."
+  echo "Add them to the \`release\` environment (Settings, Environments, release). Only v* tags can deploy there. Nothing was built or published."
 } >>"${GITHUB_STEP_SUMMARY:-/dev/stderr}"
 echo "::error title=Release refused::${#missing[@]} signing input(s) missing: ${missing[*]}"
 exit 1

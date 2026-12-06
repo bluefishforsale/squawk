@@ -1,5 +1,5 @@
-// Draws the panel into PNG files without putting anything on screen, for the
-// README. Rendering from the real view keeps the screenshots honest: they
+// Draws the panel into PNG files without putting anything on screen, for
+// design/screenshots. Rendering from the real view keeps the screenshots honest: they
 // cannot drift from the app the way hand-made captures do.
 
 import AppKit
