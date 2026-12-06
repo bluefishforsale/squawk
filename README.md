@@ -7,12 +7,26 @@ go, and the words are pasted wherever your cursor is. It runs NVIDIA's
 Parakeet speech model on the Neural Engine, entirely on your Mac, and lives in
 the menu bar as a crow.
 
-It replaces the paid dictation apps, several of which run the same Parakeet
-model. Their transcription is good, but it comes wrapped in meeting notes,
-command modes, AI rewriting, accounts and sync, and in one case an Electron
-shell carrying a whole browser to draw a settings screen. Squawk keeps the
-transcription and stops there: the app itself takes 26 MB of memory, and it
-will stay a dictation app.
+It replaces both macOS Dictation and the paid dictation apps. macOS Dictation
+would not let me put it on the key I wanted, and like every other dictation
+app it mishears my name, every time. The paid apps transcribe well (several
+run the same Parakeet model) but wrap it in meeting notes, command modes, AI
+rewriting, accounts and sync, and in one case an Electron shell carrying a
+whole browser to draw a settings screen. Squawk keeps the transcription, adds
+the two things I was missing, and stops there: the app itself takes 26 MB of
+memory, and it will stay a dictation app.
+
+- **Free:** no price, no account, no subscription, and the source is open.
+- **Local:** speech is recognized on your Mac's Neural Engine and works with
+  no network once the model is downloaded.
+- **Configurable:** bind dictation to any modifier, combination or F-key, with
+  left and right modifiers told apart. Hold to talk, or double-tap to go
+  hands-free.
+- **Customizable:** teach it names it gets wrong by listing how they come out
+  or clicking Train and saying them, and add `spoken => written` replacements
+  for jargon. Each cleanup rule has its own switch.
+- **Private:** audio never leaves memory and nothing is sent anywhere; details
+  below.
 
 | Dictation | Cleanup |
 | --- | --- |
