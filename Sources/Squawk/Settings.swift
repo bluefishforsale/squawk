@@ -276,13 +276,15 @@ struct PanelView: View {
                     Divider()
                     Row("Numbers 10 and up as digits") { Switch(isOn: $formatNumbers) }
                         .help("Zero to nine stay words. Phone numbers get hyphens: 541-226-3843.")
-                    Divider()
-                    Row("Straighten circular speech") {
-                        Switch(isOn: $linearRewrite).disabled(rewriteUnavailable != nil)
-                    }
-                    .help("Reorders a dictation that doubled back on itself so it reads in a straight line, using Apple's on-device model. The only setting that rephrases you, and it adds a short wait before the paste.")
-                    if let rewriteUnavailable {
-                        Text(rewriteUnavailable).font(.caption).foregroundStyle(.secondary)
+                    if AppleRewriter.isPossible {
+                        Divider()
+                        Row("Straighten circular speech") {
+                            Switch(isOn: $linearRewrite).disabled(rewriteUnavailable != nil)
+                        }
+                        .help("Reorders a dictation that doubled back on itself so it reads in a straight line, using Apple's on-device model. The only setting that rephrases you, and it adds a short wait before the paste.")
+                        if let rewriteUnavailable {
+                            Text(rewriteUnavailable).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
         }
     }

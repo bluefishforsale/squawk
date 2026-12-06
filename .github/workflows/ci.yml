@@ -33,3 +33,25 @@ jobs:
           name: squawk-dmg
           path: dist/*.dmg
           if-no-files-found: error
+
+  # The app is built on macOS 26 but claims macOS 14 (LSMinimumSystemVersion).
+  # This runs the built app on the older systems so a framework or API that
+  # only exists on 26 shows up here, not on someone's Mac.
+  launch:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: squawk-dmg
+      - run: hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/squawk" Squawk-*.dmg
+      - run: say -o probe.wav --data-format=LEI16@16000 "This is a test of the speech model."
+      - name: Transcribe a spoken sentence
+        run: |
+          text="$("$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk" --transcribe probe.wav)"
+          echo "heard: $text"
+          grep -qi test <<<"$text"
