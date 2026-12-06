@@ -155,6 +155,9 @@ struct PanelView: View {
     @State private var binding = Preferences.binding
     @State private var names = Preferences.names
     @State private var trainingName: UUID?
+    /// What the last Train heard and did, so a hearing that changed nothing
+    /// does not look like a broken button.
+    @State private var trainingNote: (id: UUID, text: String)?
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -298,7 +301,7 @@ struct PanelView: View {
                         HStack(spacing: 6) {
                             TextField("Name", text: $entry.text).frame(width: 80)
                             TextField("Sounds like: terek, tarik", text: $entry.soundsLike)
-                            Button(trainingName == entry.id ? "…" : "Train") { train(entry.id) }
+                            Button(trainingName == entry.id ? "Listening…" : "Train") { train(entry.id) }
                                 .disabled(trainingName != nil || entry.name.isEmpty)
                                 .help("Click, then say the name. What Squawk hears is added as a sound-alike.")
                             Button {
@@ -309,6 +312,9 @@ struct PanelView: View {
                             .buttonStyle(.borderless)
                         }
                         .textFieldStyle(.roundedBorder).controlSize(.small)
+                        if let note = trainingNote, note.id == entry.id {
+                            Text(note.text).font(.caption).foregroundStyle(.secondary)
+                        }
                         Divider()
                     }
                     Button("Add name") { names.append(NameEntry()) }.controlSize(.small)
@@ -460,12 +466,20 @@ struct PanelView: View {
 
     private func train(_ id: UUID) {
         trainingName = id
+        trainingNote = nil
         Task { @MainActor in
             let heard = await hear()
-            if let heard, let index = names.firstIndex(where: { $0.id == id }) {
-                names[index].learn(heard: heard)
-            }
             trainingName = nil
+            guard let index = names.firstIndex(where: { $0.id == id }) else { return }
+            let text = heard?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !text.isEmpty else {
+                trainingNote = (id, "Heard nothing. Click Train, then say the name within 2 seconds.")
+                return
+            }
+            let added = names[index].learn(heard: text)
+            trainingNote = (id, added.isEmpty
+                ? "Heard \"\(text)\". Nothing new to add: that is the name, one already listed, or more words than the name."
+                : "Heard \"\(text)\". Added \(added.joined(separator: ", ")).")
         }
     }
 }

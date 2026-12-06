@@ -117,6 +117,12 @@ import Testing
         #expect(entry.soundsLike == "terek")
     }
 
+    @Test func trainingReportsWhatItAddedSoTheButtonCanSayWhenNothingChanged() {
+        var entry = NameEntry(text: "Terrac", soundsLike: "terek")
+        #expect(entry.learn(heard: "Terek, Tarik") == ["Tarik"])
+        #expect(entry.learn(heard: "Terrac") == [])
+    }
+
     @Test func trainingAddsARepeatedNameOnlyOnce() {
         var entry = NameEntry(text: "Terrac", soundsLike: "terek")
         entry.learn(heard: "Tarek, Tarek, Tarek. Tarek")
