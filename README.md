@@ -1,6 +1,6 @@
 # Squawk
 
-![Squawk: private dictation, right on your Mac. Apple Silicon, offline, free.](design/banner.svg)
+![Squawk dictation app: free, private, local, customizable, configurable, low memory.](design/banner.png)
 
 Squawk is a free dictation app for Apple Silicon Macs: hold a key, talk, let
 go, and the words are pasted wherever your cursor is. It runs NVIDIA's
