@@ -49,7 +49,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         statusItem.button?.action = #selector(togglePanel)
         statusItem.button?.imagePosition = .imageLeading
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(
+        let host = NSHostingController(
             rootView: PanelView(
                 model: panel,
                 setLearning: { [unowned self] learning in
@@ -59,6 +59,11 @@ final class AppController: NSObject, NSApplicationDelegate {
                 hear: { [unowned self] in await hear() },
                 installUpdate: { [unowned self] in installUpdate() },
                 installModel: { [unowned self] in installModel() }))
+        // Without this the popover is not told when the panel grows while
+        // open (a warning wrapping to two lines, the Accessibility hint), and
+        // the window grows up from its bottom edge, under the menu bar.
+        host.sizingOptions = .preferredContentSize
+        popover.contentViewController = host
 
         hotkeys.onEdge = { [unowned self] edge in
             if edge != .chord {
