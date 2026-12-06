@@ -23,11 +23,19 @@ identity="${identity:--}"
 app="dist/Squawk.app"
 dmg="dist/Squawk-$version.dmg"
 
+# A universal binary, so Intel Macs run it too. Each architecture is built on
+# its own and joined with lipo: a single build with both --arch flags needs
+# Xcode's build system, and this script has to work with only the command
+# line tools.
 swift build -c release --arch arm64
+swift build -c release --arch x86_64
 
 rm -rf dist
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp .build/arm64-apple-macosx/release/Squawk "$app/Contents/MacOS/Squawk"
+lipo -create -output "$app/Contents/MacOS/Squawk" \
+    .build/arm64-apple-macosx/release/Squawk .build/x86_64-apple-macosx/release/Squawk
+# NOTE: lipo will happily join anything; check both slices made it.
+lipo "$app/Contents/MacOS/Squawk" -verify_arch arm64 x86_64
 cp packaging/Squawk.icns "$app/Contents/Resources/Squawk.icns"
 cp packaging/MenuBarCrow.png "$app/Contents/Resources/MenuBarCrow.png"
 sed "s/__VERSION__/$version/g" packaging/Info.plist > "$app/Contents/Info.plist"
