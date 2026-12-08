@@ -36,7 +36,7 @@ final class WelcomeWindow {
         let host = NSHostingController(
             rootView: WelcomeView(icon: icon) { [unowned self] in
                 Preferences.hasCompletedFirstLaunch = true
-                window?.close()
+                self.window?.close()
             })
         let window = NSWindow(contentViewController: host)
         window.styleMask = [.titled, .closable]
