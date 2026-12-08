@@ -23,6 +23,7 @@ enum Preferences {
     static let replacementsKey = "replacements"
     static let unloadMinutesKey = "unloadMinutes"
     static let checkForUpdatesKey = "checkForUpdates"
+    static let hasCompletedFirstLaunchKey = "hasCompletedFirstLaunch"
 
     private static var defaults: UserDefaults { .standard }
 
@@ -93,6 +94,12 @@ enum Preferences {
         defaults.bool(forKey: checkForUpdatesKey)
     }
 
+    /// Nil, not false, when it was never stored: see FirstLaunch.
+    static var hasCompletedFirstLaunch: Bool? {
+        get { defaults.object(forKey: hasCompletedFirstLaunchKey) as? Bool }
+        set { defaults.set(newValue, forKey: hasCompletedFirstLaunchKey) }
+    }
+
     private static func decoded<Value: Decodable>(_ key: String) -> Value? {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
     }
@@ -137,6 +144,7 @@ struct PanelView: View {
     let hear: () async -> String?
     let installUpdate: () -> Void
     let installModel: () -> Void
+    let showWelcome: () -> Void
 
     @AppStorage(Preferences.enabledKey) private var enabled = true
     @AppStorage(Preferences.removeFillersKey) private var removeFillers = true
@@ -180,6 +188,10 @@ struct PanelView: View {
                 Text("Squawk \(Updater.currentVersion?.description ?? "")")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
+                Button(action: showWelcome) {
+                    Label("Show Welcome…", systemImage: "questionmark.circle")
+                }
+                .controlSize(.small)
                 Button {
                     NSApp.terminate(nil)
                 } label: {

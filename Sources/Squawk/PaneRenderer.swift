@@ -39,7 +39,7 @@ enum PaneRenderer {
 
     private static func write(_ name: String, pane: Pane, model: PanelModel, to folder: URL) {
         UserDefaults.standard.set(pane.rawValue, forKey: "panel.pane")
-        let view = PanelView(model: model, setLearning: { _ in }, hear: { nil }, installUpdate: {}, installModel: {})
+        let view = PanelView(model: model, setLearning: { _ in }, hear: { nil }, installUpdate: {}, installModel: {}, showWelcome: {})
             .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .windowBackgroundColor)))
             .padding(1)
         let host = NSHostingView(rootView: view)
