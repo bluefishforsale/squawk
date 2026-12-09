@@ -10,6 +10,13 @@
 #                  an ad-hoc signature. Ad-hoc works but macOS then treats every
 #                  rebuild as a different app and forgets its Accessibility and
 #                  Microphone grants; a real identity keeps them.
+#   RELEASE        1 to build the app that ships, as com.bluefishforsale.squawk.
+#                  Anything else builds "Squawk Dev" as
+#                  com.bluefishforsale.squawk.dev. macOS keeps one Accessibility
+#                  and Microphone row per bundle id, so a test build sharing the
+#                  release id takes over the installed app's switch, and the
+#                  installed app then stays untrusted however often it is
+#                  toggled.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -39,6 +46,10 @@ lipo "$app/Contents/MacOS/Squawk" -verify_arch arm64 x86_64
 cp packaging/Squawk.icns "$app/Contents/Resources/Squawk.icns"
 cp packaging/MenuBarCrow.png "$app/Contents/Resources/MenuBarCrow.png"
 sed "s/__VERSION__/$version/g" packaging/Info.plist > "$app/Contents/Info.plist"
+if [ "${RELEASE:-}" != "1" ]; then
+    plutil -replace CFBundleIdentifier -string com.bluefishforsale.squawk.dev "$app/Contents/Info.plist"
+    plutil -replace CFBundleName -string "Squawk Dev" "$app/Contents/Info.plist"
+fi
 
 # FluidAudio's SwiftPM resource bundle is left out: it only holds text-to-speech
 # lexicons, which this app never loads.
