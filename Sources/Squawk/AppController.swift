@@ -23,6 +23,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let panel = PanelModel()
     private let popover = NSPopover()
+    private let welcome = WelcomeWindow()
     private var updateTimer: Timer?
     private var updateRetryTimer: Timer?
     private var failedUpdateChecks = 0
@@ -61,7 +62,11 @@ final class AppController: NSObject, NSApplicationDelegate {
                 },
                 hear: { [unowned self] in await hear() },
                 installUpdate: { [unowned self] in installUpdate() },
-                installModel: { [unowned self] in installModel() }))
+                installModel: { [unowned self] in installModel() },
+                showWelcome: { [unowned self] in
+                    popover.performClose(nil)
+                    welcome.show(icon: crow, below: statusItem.button)
+                }))
         // Without this the popover is not told when the panel grows while
         // open (a warning wrapping to two lines, the Accessibility hint), and
         // the window grows up from its bottom edge, under the menu bar.
@@ -111,10 +116,21 @@ final class AppController: NSObject, NSApplicationDelegate {
             self, selector: #selector(preferencesChanged), name: UserDefaults.didChangeNotification, object: nil)
         preferencesChanged()
 
+        // Decided before warmModel, whose first download would make a new
+        // install look like an existing one.
+        let welcomeDue = WelcomeWindow.isDue
+        Preferences.hasCompletedFirstLaunch = !welcomeDue
+
         AVCaptureDevice.requestAccess(for: .audio) { _ in }
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         AXIsProcessTrustedWithOptions(prompt)
         warmModel()
+
+        if welcomeDue {
+            // A turn of the run loop first, so the crow has a place in the
+            // menu bar for the window to sit under.
+            DispatchQueue.main.async { [unowned self] in welcome.show(icon: crow, below: statusItem.button) }
+        }
 
         checkForUpdate()
         updateTimer = .scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [unowned self] _ in
