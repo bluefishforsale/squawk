@@ -107,7 +107,14 @@ private struct WelcomeView: View {
                 }
                 Divider()
                 permission("Accessibility, to see the key and paste", allowed: accessibility) {
-                    settingsButton("Privacy_Accessibility")
+                    // Not a plain link to Settings: a switch left on by a
+                    // differently signed Squawk looks granted there but is not.
+                    Button("Fix", action: PanelView.fixAccessibility)
+                }
+                if !accessibility {
+                    Text("Fix clears any old Squawk entry and asks again: choose Open System Settings, then turn Squawk on.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 

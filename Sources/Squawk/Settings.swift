@@ -452,7 +452,7 @@ struct PanelView: View {
         return "Published \(published.formatted(date: .abbreviated, time: .omitted)), \(size) download"
     }
 
-    private static func fixAccessibility() {
+    static func fixAccessibility() {
         // A switch already on can belong to another copy of Squawk with the
         // same bundle id (a rebuild, or a differently signed build), and then
         // it never trusts this one. Only an untrusted Squawk gets here, so
