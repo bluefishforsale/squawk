@@ -144,7 +144,6 @@ struct PanelView: View {
     let hear: () async -> String?
     let installUpdate: () -> Void
     let installModel: () -> Void
-    let showWelcome: () -> Void
 
     @AppStorage(Preferences.enabledKey) private var enabled = true
     @AppStorage(Preferences.removeFillersKey) private var removeFillers = true
@@ -182,16 +181,13 @@ struct PanelView: View {
             case .names: namesPane
             case .replacements: replacementsPane
             case .general: generalPane
+            case .help: GettingStarted()
             }
 
             HStack {
                 Text("Squawk \(Updater.currentVersion?.description ?? "")")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button(action: showWelcome) {
-                    Label("Show Welcome…", systemImage: "questionmark.circle")
-                }
-                .controlSize(.small)
                 Button {
                     NSApp.terminate(nil)
                 } label: {
@@ -537,7 +533,7 @@ private struct Switch: View {
 }
 
 enum Pane: String, CaseIterable, Identifiable {
-    case dictation, cleanup, names, replacements, general
+    case dictation, cleanup, names, replacements, general, help
 
     var id: String { rawValue }
 
@@ -552,6 +548,7 @@ enum Pane: String, CaseIterable, Identifiable {
         case .names: "person.text.rectangle"
         case .replacements: "arrow.left.arrow.right"
         case .general: "gearshape"
+        case .help: "questionmark.circle"
         }
     }
 }

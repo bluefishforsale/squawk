@@ -62,11 +62,7 @@ final class AppController: NSObject, NSApplicationDelegate {
                 },
                 hear: { [unowned self] in await hear() },
                 installUpdate: { [unowned self] in installUpdate() },
-                installModel: { [unowned self] in installModel() },
-                showWelcome: { [unowned self] in
-                    popover.performClose(nil)
-                    welcome.show(icon: crow, below: statusItem.button)
-                }))
+                installModel: { [unowned self] in installModel() }))
         // Without this the popover is not told when the panel grows while
         // open (a warning wrapping to two lines, the Accessibility hint), and
         // the window grows up from its bottom edge, under the menu bar.

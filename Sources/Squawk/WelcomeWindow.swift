@@ -21,8 +21,6 @@ final class WelcomeWindow {
     }
 
     func show(icon: NSImage?, below button: NSStatusBarButton?) {
-        // Made fresh each time, so the keycaps follow a changed dictation key.
-        self.window?.close()
         let window = make(icon: icon)
         self.window = window
         place(window, below: button)
@@ -62,12 +60,6 @@ private struct WelcomeView: View {
     let icon: NSImage?
     let done: () -> Void
 
-    @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
-    @State private var accessibility = AXIsProcessTrusted()
-    /// macOS sends nothing when either permission changes, so look again
-    /// while the window is open.
-    private let recheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
@@ -79,44 +71,12 @@ private struct WelcomeView: View {
                 }
             }
 
-            section("Find it") {
+            GettingStarted.section("Find it") {
                 Text("Look for \(crow) at the top of your screen, above this window. Click it for settings, or to quit.")
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            section("Dictate") {
-                HStack(spacing: 6) {
-                    Text("Hold")
-                    Keycaps(labels: Preferences.binding.keycaps)
-                    Text("and talk, then let go to paste.")
-                }
-                HStack(spacing: 6) {
-                    Text("Double-tap")
-                    Keycaps(labels: Preferences.binding.keycaps)
-                    Text("to go hands-free; press it again to stop.")
-                }
-            }
-
-            section("Permissions") {
-                permission("Microphone", allowed: microphone == .authorized) {
-                    if microphone == .notDetermined {
-                        Button("Allow…") { AVCaptureDevice.requestAccess(for: .audio) { _ in } }
-                    } else {
-                        settingsButton("Privacy_Microphone")
-                    }
-                }
-                Divider()
-                permission("Accessibility, to see the key and paste", allowed: accessibility) {
-                    // Not a plain link to Settings: a switch left on by a
-                    // differently signed Squawk looks granted there but is not.
-                    Button("Fix", action: PanelView.fixAccessibility)
-                }
-                if !accessibility {
-                    Text("Fix clears any old Squawk entry and asks again: choose Open System Settings, then turn Squawk on.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            GettingStarted()
 
             HStack {
                 Spacer()
@@ -126,17 +86,67 @@ private struct WelcomeView: View {
         .padding(20)
         .frame(width: 420)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var crow: Image {
+        icon.map { Image(nsImage: $0).renderingMode(.template) } ?? Image(systemName: "mic")
+    }
+}
+
+/// How to dictate and what is still missing: the welcome window on first
+/// launch, and the panel's Help pane after that.
+struct GettingStarted: View {
+    @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
+    @State private var accessibility = AXIsProcessTrusted()
+    /// macOS sends nothing when either permission changes, so look again
+    /// while this is on screen.
+    private let recheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Self.section("Dictate") {
+                HStack(spacing: 8) {
+                    Text("Dictation key")
+                    Spacer(minLength: 8)
+                    Keycaps(labels: Preferences.binding.keycaps)
+                }
+                Text("Hold it and talk, then let go to paste.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Double-tap it to go hands-free; press it again to stop.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Self.section("Permissions") {
+                permission("Microphone", allowed: microphone == .authorized) {
+                    if microphone == .notDetermined {
+                        Button("Allow…") { AVCaptureDevice.requestAccess(for: .audio) { _ in } }
+                    } else {
+                        Button("Open System Settings") {
+                            NSWorkspace.shared.open(
+                                URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                        }
+                    }
+                }
+                Divider()
+                permission("Accessibility", allowed: accessibility) {
+                    // Not a plain link to Settings: a switch left on by a
+                    // differently signed Squawk looks granted there but is not.
+                    Button("Fix", action: PanelView.fixAccessibility)
+                }
+                Text(accessibility
+                    ? "Lets Squawk see the dictation key and paste."
+                    : "Fix clears any old Squawk entry and asks again: choose Open System Settings, then turn Squawk on.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
         .onReceive(recheck) { _ in
             microphone = AVCaptureDevice.authorizationStatus(for: .audio)
             accessibility = AXIsProcessTrusted()
         }
     }
 
-    private var crow: Image {
-        icon.map { Image(nsImage: $0).renderingMode(.template) } ?? Image(systemName: "mic")
-    }
-
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    static func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             content()
@@ -153,12 +163,6 @@ private struct WelcomeView: View {
                 Label("Not allowed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 fix().controlSize(.small)
             }
-        }
-    }
-
-    private func settingsButton(_ pane: String) -> some View {
-        Button("Open System Settings") {
-            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
         }
     }
 }
