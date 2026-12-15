@@ -46,6 +46,7 @@ jobs:
       - name: build the unsigned app
         env:
           SIGN_IDENTITY: '-'
+          RELEASE: '1'
           TAG: ${{ github.ref_name }}
         run: |
           VERSION="${TAG#v}" scripts/bundle.sh
@@ -99,6 +100,11 @@ jobs:
             ./Squawk.app/Contents/_CodeSignature/CodeResources | sort)
           if [ "$files" != "$expected" ]; then
             echo "::error::unexpected files in artifact:"; echo "$files"; exit 1
+          fi
+          # A dev bundle id here would break updates and permissions for everyone.
+          id=$(plutil -extract CFBundleIdentifier raw "$out/Squawk.app/Contents/Info.plist")
+          if [ "$id" != "com.bluefishforsale.squawk" ]; then
+            echo "::error::release built with bundle id $id"; exit 1
           fi
       - name: sign, notarize and staple the app
         env:

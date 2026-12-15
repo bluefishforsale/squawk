@@ -10,7 +10,18 @@
 
 import AVFoundation
 import FluidAudio
+import SquawkCore
 import os
+
+enum RecorderError: LocalizedError {
+    /// The engine ran but its tap never got a buffer. Seen after the Mac
+    /// slept: the engine starts without an error and stays silent.
+    case noAudio
+
+    var errorDescription: String? {
+        "The microphone sent no audio. Squawk reset it, so try again."
+    }
+}
 
 enum MicrophoneReadiness: String, CaseIterable, Identifiable {
     /// Opened on key down and closed on release. Can clip the first syllable.
@@ -46,6 +57,10 @@ final class Recorder {
         var preRoll: [Float] = []
         /// What the device is delivering, read from the audio itself.
         var sampleRate = 0.0
+        /// Whether the engine has delivered audio since it last started.
+        var engineLiveness = TapLiveness()
+        /// Whether the dictation in progress has received any audio.
+        var recordingLiveness = TapLiveness()
     }
 
     private static let preRollSeconds = 0.35
@@ -86,29 +101,36 @@ final class Recorder {
                 state.recording = true
                 state.captured = state.preRoll
                 state.preRoll = []
+                state.recordingLiveness.started(at: ProcessInfo.processInfo.systemUptime)
             }
             open()
         }
     }
 
     /// Returns the recording as 16 kHz mono, the format Parakeet expects.
+    /// Throws `RecorderError.noAudio` when the key was held long enough for
+    /// audio to arrive and none did, so the user hears about a dead
+    /// microphone instead of nothing happening.
     func stop() throws -> [Float] {
-        let (samples, rate) = queue.sync { (finish(), buffers.withLock { $0.sampleRate }) }
-        guard !samples.isEmpty, rate > 0 else { return [] }
-        return try AudioConverter().resample(samples, from: rate)
+        let (result, rate) = queue.sync { (finish(), buffers.withLock { $0.sampleRate }) }
+        if result.silent { throw RecorderError.noAudio }
+        guard !result.samples.isEmpty, rate > 0 else { return [] }
+        return try AudioConverter().resample(result.samples, from: rate)
     }
 
     func cancel() {
         queue.sync { _ = finish() }
     }
 
-    private func finish() -> [Float] {
-        let samples = buffers.withLock { state in
+    private func finish() -> (samples: [Float], silent: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime
+        let (samples, silent) = buffers.withLock { state in
             defer {
                 state.recording = false
                 state.captured = []
+                state.recordingLiveness.stopped()
             }
-            return state.captured
+            return (state.captured, state.captured.isEmpty && state.recordingLiveness.isSilent(at: now))
         }
         switch readiness {
         case .always:
@@ -123,7 +145,12 @@ final class Recorder {
                 close()
             }
         }
-        return samples
+        if silent {
+            // The engine is dead; the next dictation gets a new one.
+            log.notice("dictation got no audio, rebuilding the engine")
+            rebuild()
+        }
+        return (samples, silent)
     }
 
     /// Makes a stopped engine with its tap in place, ready to start.
@@ -139,6 +166,8 @@ final class Recorder {
             let rate = buffer.format.sampleRate
             let recording = buffers.withLock { state -> Bool in
                 state.sampleRate = rate
+                state.engineLiveness.heard()
+                state.recordingLiveness.heard()
                 if state.recording {
                     state.captured.append(contentsOf: chunk)
                 } else {
@@ -159,19 +188,23 @@ final class Recorder {
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            self?.queue.async {
-                guard let self else { return }
-                self.discard()
-                if self.readiness == .always {
-                    self.open()
-                } else if self.isEnabled {
-                    self.build()
-                }
-            }
+            self?.queue.async { self?.rebuild() }
         }
     }
 
-    private func open() {
+    /// Throws the engine away and makes a new one, opened if the readiness
+    /// setting keeps the microphone open.
+    private func rebuild() {
+        discard()
+        if readiness == .always {
+            open()
+        } else if isEnabled {
+            build()
+        }
+    }
+
+    /// `retry` allows one rebuild when the started engine delivers nothing.
+    private func open(retry: Bool = true) {
         guard !isRunning else { return }
         let began = ProcessInfo.processInfo.systemUptime
         do {
@@ -192,16 +225,33 @@ final class Recorder {
             return
         }
         isRunning = true
+        let opened = ProcessInfo.processInfo.systemUptime
+        buffers.withLock { $0.engineLiveness.started(at: opened) }
         let format = engine?.inputNode.outputFormat(forBus: 0)
         log.notice(
-            "microphone open: \(format?.channelCount ?? 0, privacy: .public) ch at \(Int(format?.sampleRate ?? 0), privacy: .public) Hz, took \(Int((ProcessInfo.processInfo.systemUptime - began) * 1000), privacy: .public) ms")
+            "microphone open: \(format?.channelCount ?? 0, privacy: .public) ch at \(Int(format?.sampleRate ?? 0), privacy: .public) Hz, took \(Int((opened - began) * 1000), privacy: .public) ms")
+        // An engine kept across a sleep can start cleanly and never call its
+        // tap. Catch that while the key is still down and swap in a new one.
+        let started = engine
+        queue.asyncAfter(deadline: .now() + TapLiveness.grace) { [self] in
+            let now = ProcessInfo.processInfo.systemUptime
+            guard isRunning, engine === started,
+                buffers.withLock({ $0.engineLiveness.isSilent(at: now) })
+            else { return }
+            log.notice("microphone sent no audio, rebuilding the engine")
+            discard()
+            if retry { open(retry: false) }
+        }
     }
 
     /// Stops listening and keeps the engine for the next dictation.
     private func close() {
         engine?.stop()
         isRunning = false
-        buffers.withLock { $0.preRoll = [] }
+        buffers.withLock { state in
+            state.preRoll = []
+            state.engineLiveness.stopped()
+        }
     }
 
     private func discard() {
