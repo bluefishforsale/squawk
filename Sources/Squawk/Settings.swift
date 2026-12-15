@@ -181,7 +181,6 @@ struct PanelView: View {
             case .names: namesPane
             case .replacements: replacementsPane
             case .general: generalPane
-            case .help: GettingStarted()
             }
 
             HStack {
@@ -533,7 +532,7 @@ private struct Switch: View {
 }
 
 enum Pane: String, CaseIterable, Identifiable {
-    case dictation, cleanup, names, replacements, general, help
+    case dictation, cleanup, names, replacements, general
 
     var id: String { rawValue }
 
@@ -548,7 +547,6 @@ enum Pane: String, CaseIterable, Identifiable {
         case .names: "person.text.rectangle"
         case .replacements: "arrow.left.arrow.right"
         case .general: "gearshape"
-        case .help: "questionmark.circle"
         }
     }
 }

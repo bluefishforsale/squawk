@@ -93,8 +93,7 @@ private struct WelcomeView: View {
     }
 }
 
-/// How to dictate and what is still missing: the welcome window on first
-/// launch, and the panel's Help pane after that.
+/// How to dictate and what is still missing, for the welcome window.
 struct GettingStarted: View {
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @State private var accessibility = AXIsProcessTrusted()
