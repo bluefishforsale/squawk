@@ -23,6 +23,7 @@ enum Preferences {
     static let replacementsKey = "replacements"
     static let unloadMinutesKey = "unloadMinutes"
     static let checkForUpdatesKey = "checkForUpdates"
+    static let hasCompletedFirstLaunchKey = "hasCompletedFirstLaunch"
 
     private static var defaults: UserDefaults { .standard }
 
@@ -91,6 +92,12 @@ enum Preferences {
 
     static var checkForUpdates: Bool {
         defaults.bool(forKey: checkForUpdatesKey)
+    }
+
+    /// Nil, not false, when it was never stored: see FirstLaunch.
+    static var hasCompletedFirstLaunch: Bool? {
+        get { defaults.object(forKey: hasCompletedFirstLaunchKey) as? Bool }
+        set { defaults.set(newValue, forKey: hasCompletedFirstLaunchKey) }
     }
 
     private static func decoded<Value: Decodable>(_ key: String) -> Value? {
@@ -440,7 +447,7 @@ struct PanelView: View {
         return "Published \(published.formatted(date: .abbreviated, time: .omitted)), \(size) download"
     }
 
-    private static func fixAccessibility() {
+    static func fixAccessibility() {
         // A switch already on can belong to another copy of Squawk with the
         // same bundle id (a rebuild, or a differently signed build), and then
         // it never trusts this one. Only an untrusted Squawk gets here, so
