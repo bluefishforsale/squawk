@@ -129,7 +129,9 @@ actor Transcriber {
         let samples = samples + [Float](repeating: 0, count: Self.trailingSilence)
         guard let manager else { return Output(text: "") }
         var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let started = ContinuousClock.now
         let result = try await manager.transcribe(samples, decoderState: &state)
+        log.notice("speech model took \(String(describing: ContinuousClock.now - started), privacy: .public)")
 
         // NOTE: spoken hostnames are joined only after rescoring. Joining
         // changes the word count, and the rescorer lines words up with the
@@ -147,8 +149,21 @@ actor Transcriber {
         }
         let heard = NameEntry.correctingAddresses(in: result.text, names: names)
         guard let session else { return Output(text: finished(heard)) }
+        let tokenTimings = result.tokenTimings ?? []
+        // NOTE: with the spotter rescue off and a similarity floor of 1.0, a
+        // replacement needs a word spelled like a listed name or sound-alike,
+        // and FluidAudio can tell that from the text alone, stopping where
+        // the CTC scoring would start. Skipping saves the CTC run over the
+        // whole clip. Turn the spotter rescue back on and this returns true
+        // every time, so nothing is lost.
+        guard session.hasCTCRescoringCandidates(text: heard, tokenTimings: tokenTimings) else {
+            log.notice("name pass skipped: no word could match a listed name")
+            return Output(text: finished(heard))
+        }
+        let rescoreStarted = ContinuousClock.now
         let rescored = await session.rescore(
-            text: heard, tokenTimings: result.tokenTimings ?? [], audioSamples: samples)
+            text: heard, tokenTimings: tokenTimings, audioSamples: samples)
+        log.notice("name pass took \(String(describing: ContinuousClock.now - rescoreStarted), privacy: .public)")
         guard let rescored,
             !rescored.replacements.contains(where: { $0.shouldReplace && NameEntry.isAddress($0.originalWord) })
         else { return Output(text: finished(heard)) }

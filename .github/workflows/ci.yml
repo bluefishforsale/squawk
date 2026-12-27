@@ -69,3 +69,31 @@ jobs:
           echo "heard: $text"
           echo "transcribe took $(( $(date +%s) - start )) s on $(uname -m)"
           grep -qi test <<<"$text"
+      # Warm runs with a listed name, as a dictation after the first one.
+      # The log lines split each run into the speech model and the name pass.
+      - name: Time warm dictations with a listed name
+        run: |
+          app="$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk"
+          "$app" --transcribe probe.wav --name "Terrac=terek,tarik" --repeat 6
+          # "test" is a listed sound-alike and a word in the clip, so this one
+          # still runs the name pass. A name spelled like a word already in
+          # the clip does not: there is nothing to replace.
+          "$app" --transcribe probe.wav --name "Tess=test" --repeat 6
+          log show --last 2m --style compact --predicate 'subsystem == "com.bluefishforsale.squawk"' | grep -E "speech model|name pass" || true
+      # Skipping the name pass must not change what is pasted. With no
+      # candidate (Terrac) the pass is skipped; with one (Tess=test) it runs
+      # and, on this clip, keeps the transcript as it was before the skip
+      # existed. Both must match the run with no names, and the logs must show
+      # one of each, or the check proves nothing.
+      - name: Name pass leaves the transcript alone
+        run: |
+          app="$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk"
+          plain="$("$app" --transcribe probe.wav)"
+          skipped="$("$app" --transcribe probe.wav --name "Terrac=terek,tarik")"
+          rescored="$("$app" --transcribe probe.wav --name "Tess=test")"
+          printf 'plain:    %s\nskipped:  %s\nrescored: %s\n' "$plain" "$skipped" "$rescored"
+          test "$skipped" = "$plain"
+          test "$rescored" = "$plain"
+          passes="$(log show --last 1m --style compact --predicate 'subsystem == "com.bluefishforsale.squawk"')"
+          grep -q "name pass skipped" <<<"$passes"
+          grep -q "name pass took" <<<"$passes"
