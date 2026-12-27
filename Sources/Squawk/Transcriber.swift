@@ -150,6 +150,16 @@ actor Transcriber {
         let heard = NameEntry.correctingAddresses(in: result.text, names: names)
         guard let session else { return Output(text: finished(heard)) }
         let tokenTimings = result.tokenTimings ?? []
+        // NOTE: with the spotter rescue off and a similarity floor of 1.0, a
+        // replacement needs a word spelled like a listed name or sound-alike,
+        // and FluidAudio can tell that from the text alone, stopping where
+        // the CTC scoring would start. Skipping saves the CTC run over the
+        // whole clip. Turn the spotter rescue back on and this returns true
+        // every time, so nothing is lost.
+        guard session.hasCTCRescoringCandidates(text: heard, tokenTimings: tokenTimings) else {
+            log.notice("name pass skipped: no word could match a listed name")
+            return Output(text: finished(heard))
+        }
         let rescoreStarted = ContinuousClock.now
         let rescored = await session.rescore(
             text: heard, tokenTimings: tokenTimings, audioSamples: samples)

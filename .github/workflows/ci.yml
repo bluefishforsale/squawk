@@ -75,4 +75,6 @@ jobs:
         run: |
           app="$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk"
           "$app" --transcribe probe.wav --name "Terrac=terek,tarik" --repeat 6
+          # "Test" is a word in the clip, so this one still runs the name pass.
+          "$app" --transcribe probe.wav --name "Test" --repeat 6
           log show --last 2m --style compact --predicate 'subsystem == "com.bluefishforsale.squawk"' | grep -E "speech model|name pass" || true
