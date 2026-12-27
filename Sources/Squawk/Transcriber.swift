@@ -129,7 +129,9 @@ actor Transcriber {
         let samples = samples + [Float](repeating: 0, count: Self.trailingSilence)
         guard let manager else { return Output(text: "") }
         var state = TdtDecoderState.make(decoderLayers: await manager.decoderLayerCount)
+        let started = ContinuousClock.now
         let result = try await manager.transcribe(samples, decoderState: &state)
+        log.notice("speech model took \(String(describing: ContinuousClock.now - started), privacy: .public)")
 
         // NOTE: spoken hostnames are joined only after rescoring. Joining
         // changes the word count, and the rescorer lines words up with the
@@ -147,8 +149,11 @@ actor Transcriber {
         }
         let heard = NameEntry.correctingAddresses(in: result.text, names: names)
         guard let session else { return Output(text: finished(heard)) }
+        let tokenTimings = result.tokenTimings ?? []
+        let rescoreStarted = ContinuousClock.now
         let rescored = await session.rescore(
-            text: heard, tokenTimings: result.tokenTimings ?? [], audioSamples: samples)
+            text: heard, tokenTimings: tokenTimings, audioSamples: samples)
+        log.notice("name pass took \(String(describing: ContinuousClock.now - rescoreStarted), privacy: .public)")
         guard let rescored,
             !rescored.replacements.contains(where: { $0.shouldReplace && NameEntry.isAddress($0.originalWord) })
         else { return Output(text: finished(heard)) }

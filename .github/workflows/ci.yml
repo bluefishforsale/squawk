@@ -69,3 +69,10 @@ jobs:
           echo "heard: $text"
           echo "transcribe took $(( $(date +%s) - start )) s on $(uname -m)"
           grep -qi test <<<"$text"
+      # Warm runs with a listed name, as a dictation after the first one.
+      # The log lines split each run into the speech model and the name pass.
+      - name: Time warm dictations with a listed name
+        run: |
+          app="$RUNNER_TEMP/squawk/Squawk.app/Contents/MacOS/Squawk"
+          "$app" --transcribe probe.wav --name "Terrac=terek,tarik" --repeat 6
+          log show --last 2m --style compact --predicate 'subsystem == "com.bluefishforsale.squawk"' | grep -E "speech model|name pass" || true

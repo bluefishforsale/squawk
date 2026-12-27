@@ -1,7 +1,9 @@
 // Entry point. Normally a menu-bar app; `--transcribe <audio file>` runs one
 // file through the same model path and exits, which is how CI and the memory
 // benchmark exercise the models without microphone or accessibility grants.
-// Add `--name "Terrac=terek,tarik"` (repeatable) to test name correction.
+// Add `--name "Terrac=terek,tarik"` (repeatable) to test name correction, and
+// `--repeat <n>` to run the file n times on loaded models, as the app does
+// after its first dictation, printing each run's time to stderr.
 // `--install-update <dmg file>` runs the self-update path against a local
 // disk image, with the same signature and version checks as a real update.
 // `--check-model` reports whether Hugging Face has newer weights than the
@@ -26,10 +28,20 @@ if let path = values(after: "--transcribe").first {
         let parts = spec.split(separator: "=", maxSplits: 1).map(String.init)
         return NameEntry(text: parts[0], soundsLike: parts.count > 1 ? parts[1] : "")
     }
+    let repeats = values(after: "--repeat").first.flatMap(Int.init) ?? 1
     Task {
         do {
             let samples = try AudioConverter().resampleAudioFile(URL(fileURLWithPath: path))
-            let output = try await Transcriber().transcribe(samples, names: names)
+            let transcriber = Transcriber()
+            var output = Transcriber.Output(text: "")
+            for run in 1...max(repeats, 1) {
+                let started = ContinuousClock.now
+                output = try await transcriber.transcribe(samples, names: names)
+                if repeats > 1 {
+                    let ms = (ContinuousClock.now - started) / .milliseconds(1)
+                    FileHandle.standardError.write(Data("run \(run): \(Int(ms.rounded())) ms\n".utf8))
+                }
+            }
             if let warning = output.warning {
                 FileHandle.standardError.write(Data("squawk: \(warning)\n".utf8))
             }
